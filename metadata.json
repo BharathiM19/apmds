@@ -1,0 +1,8 @@
+{
+  "name": "PronouncePro AI",
+  "description": "Unlock your pronunciation potential with PronouncePro AI. Get instant, personalized feedback on your speech in English and other languages. Start your journey to confident communication today!",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "prompt": ""
+}
