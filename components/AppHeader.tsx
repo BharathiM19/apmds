@@ -9,13 +9,17 @@ interface AppHeaderProps {
   onOpenDashboard: () => void;
   onOpenProfile: () => void;
   onOpenHistory: () => void;
+  onOpenChallenges?: () => void;
+  onOpenProHub?: () => void;
 }
 
 export const AppHeader: React.FC<AppHeaderProps> = ({
   onOpenAbout,
   onOpenDashboard,
   onOpenProfile,
-  onOpenHistory
+  onOpenHistory,
+  onOpenChallenges,
+  onOpenProHub
 }) => {
   const { currentUser, logout } = useAuth();
   const [profile, setProfile] = useState<UserProfileType | null>(null);
@@ -67,6 +71,24 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
       
       <div className="flex items-center gap-4">
         {/* Action Buttons */}
+        {onOpenProHub && (
+          <button 
+            onClick={onOpenProHub} 
+            className="text-gray-200 bg-blue-600/80 hover:bg-blue-600 px-3 py-1.5 rounded-full font-semibold hidden md:block" 
+            aria-label="Open Pronunciation Pro"
+          >
+            Pronunciation Pro
+          </button>
+        )}
+        {onOpenChallenges && (
+          <button 
+            onClick={onOpenChallenges} 
+            className="text-gray-400 hover:text-white transition-colors text-sm bg-gray-700/60 px-3 py-1 rounded-full hidden sm:block" 
+            aria-label="Open challenges"
+          >
+            🎮 Challenges
+          </button>
+        )}
         <button 
           onClick={onOpenDashboard} 
           className="text-gray-400 hover:text-white transition-colors" 

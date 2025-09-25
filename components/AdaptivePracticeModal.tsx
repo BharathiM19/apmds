@@ -371,7 +371,9 @@ export const AdaptivePracticeModal: React.FC<AdaptivePracticeModalProps> = ({
                       {[
                         { type: 'daily', label: 'Daily Practice', icon: '📅', desc: '5 sentences, 15 min' },
                         { type: 'weekly', label: 'Weekly Challenge', icon: '🗓️', desc: '10 sentences, 30 min' },
-                        { type: 'spaced_repetition', label: 'Review Session', icon: '🧠', desc: 'Focus on mistakes', disabled: !hasSpacedRepetitionDue }
+                        { type: 'spaced_repetition', label: 'Review Session', icon: '🧠', desc: 'Focus on mistakes' },
+                        { type: 'conversation', label: 'Free Conversation', icon: '💬', desc: 'Natural dialogue practice' },
+                        { type: 'storytelling', label: 'Story Practice', icon: '📖', desc: 'Narrative practice' }
                       ].map(({ type, label, icon, desc, disabled }) => (
                         <motion.button
                           key={type}
@@ -382,7 +384,7 @@ export const AdaptivePracticeModal: React.FC<AdaptivePracticeModalProps> = ({
                           className={`p-4 rounded-xl border transition-all ${
                             disabled 
                               ? 'bg-gray-700/50 border-gray-600 opacity-50 cursor-not-allowed'
-                              : 'bg-gray-700 border-gray-600 hover:border-blue-400 hover:bg-gray-600'
+                              : 'bg-gray-700 border-gray-600 hover:border-blue-500 hover:bg-blue-600/50 hover:shadow-lg hover:shadow-blue-500/20'
                           }`}
                         >
                           <div className="text-2xl mb-2">{icon}</div>

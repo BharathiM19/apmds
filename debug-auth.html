@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Firebase Auth Debug</title>
+    <script type="module">
+        // Import Firebase modules
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+        import { getAuth, GoogleAuthProvider, signInWithPopup } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+
+        // Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyAxCcGZyNdj_DT4uRKgjhB8pe7k4N1cReU",
+            authDomain: "atmc-98360.firebaseapp.com",
+            projectId: "atmc-98360",
+            storageBucket: "atmc-98360.firebasestorage.app",
+            messagingSenderId: "783514020704",
+            appId: "1:783514020704:web:3a22ee67e1e0480f748c05"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        console.log('Firebase initialized successfully');
+        console.log('Auth domain:', firebaseConfig.authDomain);
+        console.log('Current domain:', window.location.hostname);
+
+        // Test Google sign-in
+        window.testGoogleSignIn = async () => {
+            try {
+                console.log('Starting Google sign-in test...');
+                const provider = new GoogleAuthProvider();
+                const result = await signInWithPopup(auth, provider);
+                console.log('Google sign-in successful:', result.user);
+                document.getElementById('result').innerHTML = `
+                    <div style="color: green;">
+                        <h3>Success!</h3>
+                        <p>User: ${result.user.displayName}</p>
+                        <p>Email: ${result.user.email}</p>
+                        <p>UID: ${result.user.uid}</p>
+                    </div>
+                `;
+            } catch (error) {
+                console.error('Google sign-in error:', error);
+                document.getElementById('result').innerHTML = `
+                    <div style="color: red;">
+                        <h3>Error!</h3>
+                        <p>Code: ${error.code}</p>
+                        <p>Message: ${error.message}</p>
+                    </div>
+                `;
+            }
+        };
+    </script>
+</head>
+<body>
+    <h1>Firebase Auth Debug</h1>
+    <button onclick="testGoogleSignIn()">Test Google Sign-In</button>
+    <div id="result"></div>
+    
+    <h2>Debug Info:</h2>
+    <p>Current domain: <span id="domain"></span></p>
+    <p>Auth domain: atmc-98360.firebaseapp.com</p>
+    
+    <script>
+        document.getElementById('domain').textContent = window.location.hostname;
+    </script>
+</body>
+</html>

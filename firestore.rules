@@ -11,5 +11,36 @@ service cloud.firestore {
       allow read: if request.auth != null && 
         resource.data.keys().hasOnly(['uid', 'displayName', 'totalPracticeSessions', 'streakDays', 'achievements']);
     }
+    
+    // Allow authenticated users to read languages collection
+    match /languages/{languageId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null; // Allow writing for initialization
+    }
+    
+    // Allow authenticated users to read and write game sessions
+    match /gameSessions/{sessionId} {
+      allow read, write: if request.auth != null;
+    }
+    
+    // Allow authenticated users to read and write practice sessions
+    match /practiceSessions/{sessionId} {
+      allow read, write: if request.auth != null;
+    }
+    
+    // Allow authenticated users to read and write achievements
+    match /achievements/{achievementId} {
+      allow read, write: if request.auth != null;
+    }
+    
+    // Allow authenticated users to read and write daily challenges
+    match /dailyChallenges/{challengeId} {
+      allow read, write: if request.auth != null;
+    }
+    
+    // Allow authenticated users to read and write mini games
+    match /miniGames/{gameId} {
+      allow read, write: if request.auth != null;
+    }
   }
 }

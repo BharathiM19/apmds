@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useMemo, useRef } from 'react';
 import { AnalysisResult, WordAnalysis } from '../types';
 import { SpeakerIcon } from './Icons';
 
@@ -38,17 +38,32 @@ const RadialProgress: React.FC<{ score: number }> = ({ score }) => {
 
 
 const Word: React.FC<{ analysis: WordAnalysis }> = ({ analysis }) => {
-  const { word, isCorrect, feedback, phoneticSpelling } = analysis;
+  const { word, isCorrect, feedback, phoneticSpelling, confidence, stress, phonemes } = analysis;
   const wordColor = isCorrect ? 'text-green-400' : 'text-red-400';
   const bgColor = isCorrect ? 'bg-green-900/40' : 'bg-red-900/40';
 
   return (
-    <div className="relative group flex flex-col items-center">
+    <div className="relative group flex flex-col items-center max-w-[160px]">
       <div className={`px-2 py-1 rounded-md ${bgColor} ${wordColor} font-medium`}>
         {word}
       </div>
       {phoneticSpelling && (
         <div className="text-xs text-gray-400 mt-1 italic">{phoneticSpelling}</div>
+      )}
+      {typeof confidence === 'number' && (
+        <div className="text-[10px] text-gray-400 mt-0.5">{confidence}%</div>
+      )}
+      {stress && (
+        <div className="text-[10px] text-yellow-300 mt-1">
+          {stress.pattern}{stress.isStressCorrect === false ? ' • ✗' : ''}
+        </div>
+      )}
+      {phonemes && phonemes.length > 0 && (
+        <div className="flex flex-wrap gap-1 mt-1">
+          {phonemes.map((p, idx) => (
+            <span key={idx} className={`px-1 rounded text-[10px] ${p.isCorrect ? 'bg-green-800/40 text-green-300' : 'bg-red-800/40 text-red-300'}`}>{p.symbol}</span>
+          ))}
+        </div>
       )}
       {!isCorrect && feedback && (
         <div className="absolute bottom-full mb-2 w-max max-w-xs p-3 text-sm text-white bg-gray-900 border border-gray-700 rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
@@ -64,10 +79,22 @@ const Word: React.FC<{ analysis: WordAnalysis }> = ({ analysis }) => {
 
 interface AnalysisViewProps {
   result: AnalysisResult;
-  onPlayAudio: (text: string, lang: string) => void;
+  onPlayAudio: (text: string, lang: string, rate?: number) => void;
+  learnerAudioUrl?: string | null;
 }
 
-export const AnalysisView: React.FC<AnalysisViewProps> = ({ result, onPlayAudio }) => {
+export const AnalysisView: React.FC<AnalysisViewProps> = ({ result, onPlayAudio, learnerAudioUrl }) => {
+  const slowRate = 0.7;
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const prosodyText = useMemo(() => {
+    const p = result.prosody;
+    if (!p) return '';
+    const parts: string[] = [];
+    if (typeof p.speechRateWpm === 'number') parts.push(`${p.speechRateWpm} wpm`);
+    if (typeof p.pitchAvg === 'number') parts.push(`pitch ${Math.round(p.pitchAvg)}`);
+    if (typeof p.pitchVariance === 'number') parts.push(`var ${Math.round(p.pitchVariance)}`);
+    return parts.join(' • ');
+  }, [result.prosody]);
   return (
     <div className="bg-gray-800/50 rounded-2xl p-6 space-y-6 animate-fade-in h-full flex flex-col">
       <div className="flex flex-col md:flex-row items-center md:items-start gap-6 text-center md:text-left">
@@ -93,11 +120,50 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({ result, onPlayAudio 
                 <p className="text-gray-300 bg-gray-900/50 p-3 rounded-lg text-lg italic">
                     {result.sentence ? `"${result.sentence}"` : <span className="text-gray-500">No speech was detected.</span>}
                 </p>
+                {(result.referenceText || prosodyText) && (
+                  <div className="mt-2 text-xs text-gray-400 flex flex-wrap gap-2">
+                    {result.referenceText && (
+                      <span className="bg-gray-700/60 px-2 py-1 rounded">Ref: {result.referenceText}</span>
+                    )}
+                    {prosodyText && (
+                      <span className="bg-gray-700/60 px-2 py-1 rounded">{prosodyText}</span>
+                    )}
+                  </div>
+                )}
             </div>
             <div>
                 <h3 className="text-lg font-semibold text-gray-200">Overall Feedback:</h3>
                 <p className="text-gray-300 bg-gray-700/50 p-3 rounded-lg text-sm">{result.overallFeedback}</p>
             </div>
+        </div>
+      </div>
+
+      {/* Audio comparison */}
+      <div className="grid md:grid-cols-2 gap-3">
+        <div className="bg-gray-700/40 rounded-lg p-3">
+          <div className="flex items-center justify-between mb-2 text-sm text-gray-300">
+            <span>Reference audio</span>
+            <div className="space-x-2">
+              <button className="px-2 py-1 bg-gray-600 rounded hover:bg-gray-500" onClick={() => onPlayAudio(result.sentence || result.transcribedText, result.languageCode, 1)}>Play</button>
+              <button className="px-2 py-1 bg-gray-600 rounded hover:bg-gray-500" onClick={() => onPlayAudio(result.sentence || result.transcribedText, result.languageCode, slowRate)}>0.7x</button>
+            </div>
+          </div>
+        </div>
+        <div className="bg-gray-700/40 rounded-lg p-3">
+          <div className="flex items-center justify-between mb-2 text-sm text-gray-300">
+            <span>Your recording</span>
+            {learnerAudioUrl ? (
+              <div className="space-x-2">
+                <button className="px-2 py-1 bg-gray-600 rounded hover:bg-gray-500" onClick={() => { if (!audioRef.current) return; audioRef.current.playbackRate = 1; audioRef.current.currentTime = 0; audioRef.current.play(); }}>Play</button>
+                <button className="px-2 py-1 bg-gray-600 rounded hover:bg-gray-500" onClick={() => { if (!audioRef.current) return; audioRef.current.playbackRate = slowRate; audioRef.current.currentTime = 0; audioRef.current.play(); }}>0.7x</button>
+              </div>
+            ) : (
+              <span className="text-gray-500">No audio</span>
+            )}
+          </div>
+          {learnerAudioUrl && (
+            <audio ref={audioRef} src={learnerAudioUrl} preload="auto" className="w-full" />
+          )}
         </div>
       </div>
       

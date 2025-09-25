@@ -1,103 +1,91 @@
-# Firebase Setup Guide
+# Firebase Setup Guide - Fix Google Sign-In
 
-Follow these steps to set up Firebase for PronouncePro AI:
+## Current Status ✅
+- Firebase config is loaded correctly
+- Current domain: `localhost`
+- Auth domain: `atmc-98360.firebaseapp.com`
+- All environment variables are set
 
-## 1. Create Firebase Project
+## Issue 🔍
+The Google sign-in is failing because `localhost` is not authorized in your Firebase project.
 
+## Step-by-Step Fix 🛠️
+
+### Step 1: Access Firebase Console
 1. Go to [Firebase Console](https://console.firebase.google.com/)
-2. Click "Create a project"
-3. Enter project name: `pronouncepro-ai` (or your preferred name)
-4. Enable Google Analytics (optional)
-5. Click "Create project"
+2. Sign in with your Google account
+3. Select your project: **atmc-98360**
 
-## 2. Enable Authentication
+### Step 2: Enable Google Authentication
+1. In the left sidebar, click **Authentication**
+2. Click on the **Sign-in method** tab
+3. Find **Google** in the list of providers
+4. If it's disabled, click on it and toggle **Enable**
+5. Make sure you have a **Web SDK configuration** set up
+6. Click **Save**
 
-1. In your Firebase project, go to **Authentication** > **Sign-in method**
-2. Enable the following providers:
-   - **Email/Password**: Click and toggle "Enable"
-   - **Google**: Click, toggle "Enable", and add your project's support email
+### Step 3: Add Authorized Domains
+1. Still in **Authentication**, click on **Settings** tab
+2. Scroll down to **Authorized domains**
+3. You should see `atmc-98360.firebaseapp.com` already listed
+4. Click **Add domain**
+5. Add: `localhost`
+6. Click **Add**
 
-## 3. Create Firestore Database
+### Step 4: Verify OAuth Configuration
+1. Go to [Google Cloud Console](https://console.cloud.google.com/)
+2. Select your project: **atmc-98360**
+3. Go to **APIs & Services** > **Credentials**
+4. Find your **OAuth 2.0 Client IDs**
+5. Click on the Web client
+6. Under **Authorized JavaScript origins**, add:
+   - `http://localhost:3000`
+   - `http://localhost:5173` (for Vite dev server)
+   - `http://localhost:8080`
+7. Under **Authorized redirect URIs**, add:
+   - `http://localhost:3000/__/auth/handler`
+   - `http://localhost:5173/__/auth/handler`
+8. Click **Save**
 
-1. Go to **Firestore Database**
-2. Click "Create database"
-3. Choose "Start in test mode" (we'll update rules later)
-4. Select your preferred location
-5. Click "Done"
+### Step 5: Test the Fix
+1. Restart your development server: `npm run dev`
+2. Open your app in the browser
+3. Try Google sign-in again
+4. Check browser console for any remaining errors
 
-## 4. Update Security Rules
+## Alternative: Test with Debug File
+1. Open `debug-auth.html` in your browser
+2. Click "Test Google Sign-In"
+3. This will show you the exact error if there are still issues
 
-1. In **Firestore Database**, go to **Rules** tab
-2. Replace the default rules with:
+## Common Issues After Setup
 
-```javascript
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    // Users can only access their own data
-    match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-    }
-  }
-}
-```
+### Issue: "Popup blocked"
+**Solution:** Allow popups for localhost in your browser
 
-3. Click "Publish"
+### Issue: "OAuth client not found"
+**Solution:** Make sure the OAuth client is properly configured in Google Cloud Console
 
-## 5. Get Configuration
+### Issue: "Invalid origin"
+**Solution:** Double-check that localhost is added to both Firebase and Google Cloud Console
 
-1. Go to **Project Settings** (gear icon)
-2. Scroll down to "Your apps"
-3. Click "Web app" icon (`</>`)
-4. Register your app with name: `PronouncePro AI`
-5. Copy the configuration object
+## Expected Result ✅
+After completing these steps:
+1. Google sign-in popup should open
+2. User can select their Google account
+3. Authentication completes successfully
+4. User is redirected to the dashboard
 
-## 6. Update Environment Variables
+## Need Help?
+If you're still having issues:
+1. Check the browser console for specific error codes
+2. Verify all domains are added correctly
+3. Make sure Google sign-in provider is enabled
+4. Try clearing browser cache and cookies
 
-Create/update your `.env.local` file with the Firebase config:
-
-```env
-# Gemini AI API Key
-VITE_GEMINI_API_KEY=your_gemini_api_key_here
-
-# Firebase Configuration
-VITE_FIREBASE_API_KEY=your_firebase_api_key
-VITE_FIREBASE_AUTH_DOMAIN=your_project_id.firebaseapp.com
-VITE_FIREBASE_PROJECT_ID=your_project_id
-VITE_FIREBASE_STORAGE_BUCKET=your_project_id.appspot.com
-VITE_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
-VITE_FIREBASE_APP_ID=your_app_id
-```
-
-## 7. Test the Setup
-
-1. Start your development server: `npm run dev`
-2. Try creating an account
-3. Check the Firebase Console to see if users are being created
-4. Test the authentication flow
-
-## 8. Optional: Set up Firebase Hosting
-
-1. Install Firebase CLI: `npm install -g firebase-tools`
-2. Login: `firebase login`
-3. Initialize hosting: `firebase init hosting`
-4. Build your app: `npm run build`
-5. Deploy: `firebase deploy`
-
-## Troubleshooting
-
-### Common Issues:
-
-1. **"Firebase config not found"**: Make sure all environment variables are set correctly
-2. **"Auth domain not authorized"**: Add your domain to authorized domains in Authentication settings
-3. **"Permission denied"**: Check Firestore security rules
-4. **"Google sign-in not working"**: Ensure Google provider is enabled and configured
-
-### Support:
-- [Firebase Documentation](https://firebase.google.com/docs)
-- [Firebase Console](https://console.firebase.google.com/)
-- [Firebase Support](https://firebase.google.com/support)
-
----
-
-Once you complete these steps, your PronouncePro AI app will have full authentication and data persistence capabilities!
+## Quick Checklist
+- [ ] Google provider enabled in Firebase Authentication
+- [ ] `localhost` added to Firebase authorized domains
+- [ ] OAuth client configured in Google Cloud Console
+- [ ] JavaScript origins include localhost URLs
+- [ ] Development server restarted after changes

@@ -84,28 +84,53 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const loginWithGoogle = async () => {
     try {
       console.log('Starting Google sign-in...');
+      console.log('Current domain:', window.location.hostname);
+      console.log('Auth domain:', 'atmc-98360.firebaseapp.com');
+      
       const provider = new GoogleAuthProvider();
+      provider.addScope('email');
+      provider.addScope('profile');
+      
+      // Add custom parameters for better UX
+      provider.setCustomParameters({
+        prompt: 'select_account'
+      });
       
       // Try popup first (better for development)
       const { signInWithPopup } = await import('firebase/auth');
+      
+      console.log('Attempting popup sign-in...');
       const result = await signInWithPopup(auth, provider);
       
       console.log('Google sign-in successful:', result.user.uid);
+      console.log('User info:', {
+        displayName: result.user.displayName,
+        email: result.user.email,
+        photoURL: result.user.photoURL
+      });
+      
       await createUserProfile(result.user);
-      toast.success('Welcome!');
+      toast.success(`Welcome, ${result.user.displayName || 'User'}!`);
     } catch (error: any) {
       console.error('Google sign-in error:', error);
       console.error('Error code:', error.code);
       console.error('Error message:', error.message);
+      console.error('Error details:', error.customData);
       
+      // Provide specific error messages
       if (error.code === 'auth/unauthorized-domain') {
-        toast.error('Domain not authorized for Google sign-in.');
+        toast.error(`Domain '${window.location.hostname}' is not authorized. Please contact support.`);
+        console.error('Add this domain to Firebase Console: Authentication > Settings > Authorized domains');
       } else if (error.code === 'auth/popup-blocked') {
-        toast.error('Popup blocked. Please allow popups and try again.');
+        toast.error('Popup was blocked by your browser. Please allow popups and try again.');
       } else if (error.code === 'auth/popup-closed-by-user') {
-        toast.error('Sign-in cancelled.');
+        toast.error('Sign-in was cancelled.');
+      } else if (error.code === 'auth/network-request-failed') {
+        toast.error('Network error. Please check your internet connection.');
+      } else if (error.code === 'auth/internal-error') {
+        toast.error('Internal error. Please try again or use email login.');
       } else {
-        toast.error('Google sign-in failed. Please try email login instead.');
+        toast.error(`Google sign-in failed: ${error.message}`);
       }
       throw error;
     }

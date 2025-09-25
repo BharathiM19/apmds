@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Firebase Auth Test</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: white;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+        button {
+            background: #4285f4;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px;
+            transition: all 0.3s ease;
+        }
+        button:hover {
+            background: #357ae8;
+            transform: translateY(-2px);
+        }
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.1);
+        }
+        .success { border-left: 4px solid #4caf50; }
+        .error { border-left: 4px solid #f44336; }
+        .info { border-left: 4px solid #2196f3; }
+        pre {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔥 Firebase Auth Test</h1>
+        <p>Test your Firebase authentication setup</p>
+        
+        <div>
+            <button onclick="testGoogleSignIn()" id="googleBtn">
+                🔍 Test Google Sign-In
+            </button>
+            <button onclick="testEmailSignUp()" id="emailBtn">
+                📧 Test Email Sign-Up
+            </button>
+            <button onclick="signOut()" id="signOutBtn" style="display: none;">
+                🚪 Sign Out
+            </button>
+        </div>
+
+        <div id="result"></div>
+        
+        <div class="result info">
+            <h3>📋 Debug Info</h3>
+            <p><strong>Domain:</strong> <span id="domain"></span></p>
+            <p><strong>Auth Domain:</strong> atmc-98360.firebaseapp.com</p>
+            <p><strong>Project ID:</strong> atmc-98360</p>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+        import { 
+            getAuth, 
+            GoogleAuthProvider, 
+            signInWithPopup,
+            createUserWithEmailAndPassword,
+            signOut as firebaseSignOut,
+            onAuthStateChanged
+        } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+
+        // Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyAxCcGZyNdj_DT4uRKgjhB8pe7k4N1cReU",
+            authDomain: "atmc-98360.firebaseapp.com",
+            projectId: "atmc-98360",
+            storageBucket: "atmc-98360.firebasestorage.app",
+            messagingSenderId: "783514020704",
+            appId: "1:783514020704:web:3a22ee67e1e0480f748c05"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        // Set domain info
+        document.getElementById('domain').textContent = window.location.hostname;
+
+        // Auth state listener
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                showResult('success', 'User Signed In', {
+                    uid: user.uid,
+                    email: user.email,
+                    displayName: user.displayName,
+                    photoURL: user.photoURL
+                });
+                document.getElementById('signOutBtn').style.display = 'inline-block';
+            } else {
+                document.getElementById('signOutBtn').style.display = 'none';
+            }
+        });
+
+        // Test Google Sign-In
+        window.testGoogleSignIn = async () => {
+            const btn = document.getElementById('googleBtn');
+            btn.disabled = true;
+            btn.textContent = '⏳ Testing...';
+
+            try {
+                console.log('🚀 Starting Google sign-in test...');
+                const provider = new GoogleAuthProvider();
+                provider.addScope('email');
+                provider.addScope('profile');
+                
+                const result = await signInWithPopup(auth, provider);
+                console.log('✅ Google sign-in successful:', result.user);
+                
+                showResult('success', 'Google Sign-In Successful!', {
+                    user: result.user.displayName,
+                    email: result.user.email,
+                    uid: result.user.uid,
+                    provider: 'Google'
+                });
+            } catch (error) {
+                console.error('❌ Google sign-in error:', error);
+                showResult('error', 'Google Sign-In Failed', {
+                    code: error.code,
+                    message: error.message,
+                    details: error.customData || 'No additional details'
+                });
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '🔍 Test Google Sign-In';
+            }
+        };
+
+        // Test Email Sign-Up
+        window.testEmailSignUp = async () => {
+            const btn = document.getElementById('emailBtn');
+            btn.disabled = true;
+            btn.textContent = '⏳ Testing...';
+
+            const testEmail = `test${Date.now()}@example.com`;
+            const testPassword = 'testpassword123';
+
+            try {
+                console.log('🚀 Starting email sign-up test...');
+                const result = await createUserWithEmailAndPassword(auth, testEmail, testPassword);
+                console.log('✅ Email sign-up successful:', result.user);
+                
+                showResult('success', 'Email Sign-Up Successful!', {
+                    email: result.user.email,
+                    uid: result.user.uid,
+                    provider: 'Email/Password'
+                });
+            } catch (error) {
+                console.error('❌ Email sign-up error:', error);
+                showResult('error', 'Email Sign-Up Failed', {
+                    code: error.code,
+                    message: error.message
+                });
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '📧 Test Email Sign-Up';
+            }
+        };
+
+        // Sign Out
+        window.signOut = async () => {
+            try {
+                await firebaseSignOut(auth);
+                showResult('info', 'Signed Out Successfully', {
+                    message: 'User has been signed out'
+                });
+            } catch (error) {
+                showResult('error', 'Sign Out Failed', {
+                    code: error.code,
+                    message: error.message
+                });
+            }
+        };
+
+        // Show result helper
+        function showResult(type, title, data) {
+            const resultDiv = document.getElementById('result');
+            resultDiv.className = `result ${type}`;
+            resultDiv.innerHTML = `
+                <h3>${title}</h3>
+                <pre>${JSON.stringify(data, null, 2)}</pre>
+            `;
+        }
+
+        console.log('🔥 Firebase Auth Test initialized');
+        console.log('📍 Current domain:', window.location.hostname);
+        console.log('🏠 Auth domain:', firebaseConfig.authDomain);
+    </script>
+</body>
+</html>
