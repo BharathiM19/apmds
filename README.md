@@ -16,6 +16,7 @@ A comprehensive React-based pronunciation practice application powered by Google
 - **Streak Tracking**: Daily practice streaks with motivational messages
 - **Leaderboard**: Compete with other users (anonymous)
 - **Responsive Design**: Optimized for all devices with smooth animations
+- **Share & Export**: Copy a concise session summary to clipboard, download full analysis as JSON, and download your recorded audio from the results view
 
 ### Advanced Features
 - **Smart History**: Cloud-based practice history with detailed analytics

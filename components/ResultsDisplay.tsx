@@ -1,5 +1,5 @@
 
-import React, { useMemo, useRef } from 'react';
+import React, { useMemo, useRef, useCallback } from 'react';
 import { AnalysisResult, WordAnalysis } from '../types';
 import { SpeakerIcon } from './Icons';
 
@@ -86,6 +86,61 @@ interface AnalysisViewProps {
 export const AnalysisView: React.FC<AnalysisViewProps> = ({ result, onPlayAudio, learnerAudioUrl }) => {
   const slowRate = 0.7;
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const buildSummary = useCallback(() => {
+    const mistakes = result.wordAnalysis.filter(w => !w.isCorrect).map(w => `${w.word}${w.feedback ? ` (${w.feedback})` : ''}`);
+    return [
+      `Score: ${result.score}%`,
+      `Sentence: ${result.sentence || result.transcribedText || 'N/A'}`,
+      `Language: ${result.languageCode || 'unknown'}`,
+      `Overall: ${result.overallFeedback || 'No overall feedback.'}`,
+      `Mistakes: ${mistakes.length > 0 ? mistakes.join(', ') : 'None'}`,
+    ].join('\n');
+  }, [result]);
+
+  const downloadJSON = useCallback(() => {
+    try {
+      const blob = new Blob([JSON.stringify(result, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `analysis-${Date.now()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      // silently fail
+      // In a real app we might show a toast
+    }
+  }, [result]);
+
+  const copySummary = useCallback(async () => {
+    const summary = buildSummary();
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(summary);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = summary;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+    } catch (e) {
+      // ignore for now
+    }
+  }, [buildSummary]);
+
+  const downloadRecording = useCallback(() => {
+    if (!learnerAudioUrl) return;
+    try {
+      const a = document.createElement('a');
+      a.href = learnerAudioUrl;
+      a.download = `recording-${Date.now()}.webm`;
+      a.click();
+    } catch (e) {
+      // ignore
+    }
+  }, [learnerAudioUrl]);
   const prosodyText = useMemo(() => {
     const p = result.prosody;
     if (!p) return '';
@@ -103,6 +158,13 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({ result, onPlayAudio,
             <RadialProgress score={result.score} />
         </div>
         <div className="flex-grow space-y-4">
+            <div className="flex justify-end gap-2">
+              <button onClick={copySummary} className="px-2 py-1 text-xs bg-blue-600 hover:bg-blue-500 rounded">Copy Summary</button>
+              <button onClick={downloadJSON} className="px-2 py-1 text-xs bg-gray-600 hover:bg-gray-500 rounded">Download JSON</button>
+              {learnerAudioUrl && (
+                <button onClick={downloadRecording} className="px-2 py-1 text-xs bg-gray-600 hover:bg-gray-500 rounded">Download Recording</button>
+              )}
+            </div>
             <div>
                 <div className="flex justify-between items-center mb-1">
                     <h3 className="text-lg font-semibold text-gray-200">Your Speech:</h3>
